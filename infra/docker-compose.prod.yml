@@ -1,0 +1,134 @@
+# LiveSplit — Production VPS Stack (Fiber Cluster + API/WS Server + Caddy HTTPS/WSS)
+# SECURITY: ZERO Fiber JSON-RPC ports (8227) are exposed on the host.
+# Only Caddy (80/443) and fnn-host P2P (8228) are reachable externally.
+
+networks:
+  fiber-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+x-fiber-node: &fiber-node
+  image: nervos/fiber:latest
+  restart: unless-stopped
+  environment:
+    FIBER_SECRET_KEY_PASSWORD: ${FIBER_SECRET_KEY_PASSWORD:?Set FIBER_SECRET_KEY_PASSWORD in .env}
+    RUST_LOG: ${RUST_LOG:-info}
+  command: ["fnn", "-c", "/app/config.yml", "-d", "/app/data"]
+
+services:
+  fnn-host:
+    <<: *fiber-node
+    container_name: livesplit-fnn-host
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.10
+    ports:
+      - "8228:8228" # Fiber P2P only — RPC 8227 is strictly private on fiber-net
+    volumes:
+      - ./fiber-configs/fnn-host.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-host:/app/data
+
+  fnn-pool-1:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-1
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.11
+    volumes:
+      - ./fiber-configs/fnn-pool-1.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-1:/app/data
+
+  fnn-pool-2:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-2
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.12
+    volumes:
+      - ./fiber-configs/fnn-pool-2.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-2:/app/data
+
+  fnn-pool-3:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-3
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.13
+    volumes:
+      - ./fiber-configs/fnn-pool-3.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-3:/app/data
+
+  fnn-pool-4:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-4
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.14
+    volumes:
+      - ./fiber-configs/fnn-pool-4.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-4:/app/data
+
+  fnn-pool-5:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-5
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.15
+    volumes:
+      - ./fiber-configs/fnn-pool-5.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-5:/app/data
+
+  server:
+    build:
+      context: ..
+      dockerfile: apps/server/Dockerfile
+    container_name: livesplit-server
+    restart: unless-stopped
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.20
+    depends_on:
+      - fnn-host
+      - fnn-pool-1
+      - fnn-pool-2
+      - fnn-pool-3
+      - fnn-pool-4
+      - fnn-pool-5
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_PATH: /app/data/livesplit.db
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:?Set FRONTEND_ORIGIN in .env}
+      CKB_USD_RATE: ${CKB_USD_RATE:-0.01}
+      FIBER_HOST_RPC_URL: http://172.28.0.10:8227
+      FIBER_POOL_RPC_URLS: http://172.28.0.11:8227,http://172.28.0.12:8227,http://172.28.0.13:8227,http://172.28.0.14:8227,http://172.28.0.15:8227
+      MIN_CHANNEL_BALANCE_SHANNONS: ${MIN_CHANNEL_BALANCE_SHANNONS:-1000000000}
+      LLM_API_KEY: ${LLM_API_KEY:?Set LLM_API_KEY (Gemini key) in .env}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+    volumes:
+      - ./server-data:/app/data
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: livesplit-caddy
+    restart: unless-stopped
+    networks:
+      - fiber-net
+    depends_on:
+      - server
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN (e.g. api.livesplit.yourdomain.com) in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config

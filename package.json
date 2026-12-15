@@ -1,0 +1,30 @@
+{
+  "name": "livesplit-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:shared": "npm test --workspace=@livesplit/shared",
+    "dev:server": "npm run dev --workspace=@livesplit/server",
+    "dev:web": "npm run dev --workspace=@livesplit/web",
+    "fiber:addresses": "tsx infra/scripts/show-addresses.ts",
+    "fiber:open-channels": "tsx infra/scripts/open-channels.ts",
+    "fiber:health": "tsx infra/scripts/check-health.ts",
+    "fiber:smoke-test": "tsx infra/scripts/smoke-test-payment.ts",
+    "fiber:rebalance": "tsx infra/scripts/rebalance-channels.ts",
+    "test:e2e": "tsx infra/scripts/stress-test-e2e.ts"
+  },
+  "devDependencies": {
+    "@ckb-ccc/core": "^1.8.0",
+    "dotenv": "^16.4.7",
+    "tsx": "^4.19.3"
+  },
+  "allowScripts": {
+    "better-sqlite3@11.10.0": true
+  }
+}

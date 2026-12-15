@@ -1,0 +1,92 @@
+# LiveSplit — Local/Dev 6-Node Fiber Network Testnet Cluster
+# Security: Each node binds RPC to its static private RFC1918 IP on `fiber-net`
+# (satisfying fnn's private-interface guard) and maps strictly to 127.0.0.1 on host.
+
+networks:
+  fiber-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24
+
+x-fiber-node: &fiber-node
+  image: nervos/fiber:latest
+  restart: unless-stopped
+  environment:
+    FIBER_SECRET_KEY_PASSWORD: ${FIBER_SECRET_KEY_PASSWORD:?Set FIBER_SECRET_KEY_PASSWORD in .env}
+    RUST_LOG: ${RUST_LOG:-info,fnn=debug}
+  command: ["fnn", "-c", "/app/config.yml", "-d", "/app/data"]
+
+services:
+  fnn-host:
+    <<: *fiber-node
+    container_name: livesplit-fnn-host
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.10
+    ports:
+      - "127.0.0.1:8227:8227" # JSON-RPC (loopback only)
+      - "8228:8228"           # P2P (Fiber network)
+    volumes:
+      - ./fiber-configs/fnn-host.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-host:/app/data
+
+  fnn-pool-1:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-1
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.11
+    ports:
+      - "127.0.0.1:8237:8227" # JSON-RPC (loopback only)
+    volumes:
+      - ./fiber-configs/fnn-pool-1.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-1:/app/data
+
+  fnn-pool-2:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-2
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.12
+    ports:
+      - "127.0.0.1:8247:8227" # JSON-RPC (loopback only)
+    volumes:
+      - ./fiber-configs/fnn-pool-2.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-2:/app/data
+
+  fnn-pool-3:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-3
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.13
+    ports:
+      - "127.0.0.1:8257:8227" # JSON-RPC (loopback only)
+    volumes:
+      - ./fiber-configs/fnn-pool-3.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-3:/app/data
+
+  fnn-pool-4:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-4
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.14
+    ports:
+      - "127.0.0.1:8267:8227" # JSON-RPC (loopback only)
+    volumes:
+      - ./fiber-configs/fnn-pool-4.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-4:/app/data
+
+  fnn-pool-5:
+    <<: *fiber-node
+    container_name: livesplit-fnn-pool-5
+    networks:
+      fiber-net:
+        ipv4_address: 172.28.0.15
+    ports:
+      - "127.0.0.1:8277:8227" # JSON-RPC (loopback only)
+    volumes:
+      - ./fiber-configs/fnn-pool-5.yml:/app/config.yml:ro
+      - ./fiber-data/fnn-pool-5:/app/data

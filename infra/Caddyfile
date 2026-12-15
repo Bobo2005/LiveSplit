@@ -1,0 +1,13 @@
+# LiveSplit Production Reverse Proxy (Automatic Let's Encrypt HTTPS + WSS)
+# Set API_DOMAIN in .env (e.g., api.livesplit.yourdomain.com)
+
+{$API_DOMAIN} {
+    encode zstd gzip
+
+    reverse_proxy server:4000 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}
