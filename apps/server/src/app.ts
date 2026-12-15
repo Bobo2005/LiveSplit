@@ -13,7 +13,7 @@ export function createApp(ctx: AppContext): Express {
 
   const allowedOrigins = ctx.frontendOrigin
     .split(",")
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ""))
     .filter(Boolean);
 
   app.use(
