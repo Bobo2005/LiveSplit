@@ -112,6 +112,9 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:?Set LLM_API_KEY (Gemini key) in .env}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai}
       LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash}
+      PLATFORM_FEE_BPS: ${PLATFORM_FEE_BPS:-500}
+      TREASURY_PRIVATE_KEY: ${TREASURY_PRIVATE_KEY:-}
+      TREASURY_CKB_ADDRESS: ${TREASURY_CKB_ADDRESS:-}
     volumes:
       - ./server-data:/app/data
 
